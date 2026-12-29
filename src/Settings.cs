@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-record Preferences(bool ShowFlags = true, Keys Shortcut = Keys.F8, bool AutoShow = true)
+record Preferences(bool ShowFlags = true, Keys Shortcut = Keys.F8, bool AutoShow = true, string? LogOverride = null, string? LastLog = null)
 {
     public static readonly string Location = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Enigma", "settings.json");
@@ -63,11 +63,21 @@ sealed partial class Overlay
         UnregisterHotKey(Handle, 9);
         try
         {
+            candidate = candidate with
+            {
+                LastLog = preferences.LastLog
+            };
             candidate.Save(Preferences.Location);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return "Could not write settings to your local profile.";
+        }
+        if (candidate.LogOverride != preferences.LogOverride)
+        {
+            session++;
+            source = null;
+            ApplyMatch(null);
         }
         preferences = candidate;
         toggleItem.Text = "Show / hide    " + preferences.Label;
@@ -103,6 +113,34 @@ sealed partial class Overlay
             }
         }
 
+        readonly Label detection = new() { BackColor = Color.Transparent, ForeColor = Muted };
+        readonly TextBox logPath = new() { ReadOnly = true, BackColor = Gunmetal, ForeColor = Primary, BorderStyle = BorderStyle.FixedSingle };
+        string? manualPath;
+        DateTime? launch;
+        LogSource? detected;
+        string? savedOverride;
+
+        public void UpdateDetection(DateTime? start, LogSource? log, string? saved)
+        {
+            launch = start;
+            detected = log;
+            savedOverride = saved;
+            DisplayDetection();
+        }
+
+        void DisplayDetection()
+        {
+            var pending = savedOverride != manualPath;
+            var state = pending ? "Save to apply" : detected == null ? "Waiting for readable log" :
+                launch == null ? "Log found" : "Log connected";
+            detection.Text = (launch == null ? "Game not running" : "Game detected") + "  |  " +
+                (manualPath == null ? "Auto" : "Manual") + "  |  " + state;
+            var path = manualPath ?? (pending ? null : detected?.FileName) ?? "";
+            if (logPath.Text != path)
+                logPath.Text = path;
+            logPath.PlaceholderText = pending ? "Will search on save" : "No current warnings.log found";
+        }
+
         Keys selected;
         bool recording;
 
@@ -115,17 +153,20 @@ sealed partial class Overlay
             MaximizeBox = MinimizeBox = false;
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(460, 416);
+            ClientSize = new Size(460, 568);
             DoubleBuffered = true;
-            var finish = MakePlate(460, 416, settingsPanel: true);
+            var finish = MakePlate(460, 568, settingsPanel: true);
             using (var g = Graphics.FromImage(finish))
             {
                 Stencil(g, "ENIGMA", new RectangleF(23, 10, 155, 43), 28, Gold);
                 Stencil(g, "OVERLAY SETTINGS", new RectangleF(274, 14, 172, 36), 16, Primary);
                 Stencil(g, "DISPLAY", new RectangleF(23, 57, 200, 22), 15, Gunmetal);
                 Stencil(g, "HOTKEY", new RectangleF(23, 176, 200, 22), 15, Gunmetal);
+                using var stripe = new SolidBrush(Color.FromArgb(190, Gold));
+                g.FillRectangle(stripe, 6, 310, 448, 22);
+                Stencil(g, "GAME DETECTION", new RectangleF(23, 310, 260, 22), 15, Gunmetal);
                 using var rule = new Pen(Color.FromArgb(85, Color.Wheat));
-                foreach (int y in new[] { 127, 333 })
+                foreach (int y in new[] { 127, 485 })
                     g.DrawLine(rule, 26, y, 433, y);
             }
             BackgroundImage = finish;
@@ -174,7 +215,7 @@ sealed partial class Overlay
             var notices = new LinkLabel
             {
                 Text = "Unofficial overlay  |  Licence and artwork notices",
-                Bounds = new Rectangle(23, 308, 414, 23),
+                Bounds = new Rectangle(23, 460, 414, 23),
                 BackColor = Color.Transparent,
                 LinkColor = Gold,
                 ActiveLinkColor = Primary
@@ -187,10 +228,40 @@ sealed partial class Overlay
                 "Enigma notices", MessageBoxButtons.OK, MessageBoxIcon.Information);
             Controls.Add(notices);
             Controls.Add(message);
+            savedOverride = initial.LogOverride;
+            detection.SetBounds(23, 338, 420, 26);
+            logPath.SetBounds(26, 366, 408, 26);
+            logPath.AccessibleName = "Warnings log location";
+            Controls.AddRange([detection, logPath]);
+            var auto = new Button();
+            var browse = new Button();
+            Style(auto, "Auto-detect", 26, 406, 198);
+            Style(browse, "Browse...", 234, 406, 200);
+            auto.Click += (_, _) => { manualPath = null; DisplayDetection(); };
+            browse.Click += (_, _) =>
+            {
+                using var picker = new OpenFileDialog
+                {
+                    Title = "Select the Company of Heroes 3 warnings.log",
+                    Filter = "Company of Heroes 3 log|warnings.log",
+                    CheckFileExists = true
+                };
+                if (picker.ShowDialog(this) != DialogResult.OK)
+                    return;
+                if (LogSource.Find([picker.FileName], null, null, DateTime.UtcNow) == null)
+                {
+                    detection.Text = "Choose a readable, non-empty warnings.log file.";
+                    return;
+                }
+                manualPath = picker.FileName;
+                DisplayDetection();
+            };
             void SetValues(Preferences value)
             {
                 flagsBox.Checked = value.ShowFlags;
                 loadingBox.Checked = value.AutoShow;
+                manualPath = value.LogOverride;
+                DisplayDetection();
                 selected = value.Shortcut;
                 EndCapture();
             }
@@ -205,15 +276,15 @@ sealed partial class Overlay
             var reset = new Button();
             var cancel = new Button();
             var apply = new Button();
-            Style(reset, "Defaults", 26, 353, 100);
-            Style(cancel, "Cancel", 222, 353, 100);
-            Style(apply, "Save", 334, 353, 100, true);
+            Style(reset, "Defaults", 26, 505, 100);
+            Style(cancel, "Cancel", 222, 505, 100);
+            Style(apply, "Save", 334, 505, 100, true);
             reset.Click += (_, _) => SetValues(new());
             cancel.DialogResult = DialogResult.Cancel;
             CancelButton = cancel;
             apply.Click += (_, _) =>
             {
-                var error = save(new(flagsBox.Checked, selected, loadingBox.Checked));
+                var error = save(new(flagsBox.Checked, selected, loadingBox.Checked, manualPath, initial.LastLog));
                 if (error == null)
                     Close();
                 else

@@ -13,6 +13,35 @@ sealed partial class Overlay
 GAME -- Human Player: 0 A B 100 0 americans
 GAME -- Human Player: 1 C 101 1 germans
 ";
+        var directory = Directory.CreateTempSubdirectory("EnigmaLogs");
+        try
+        {
+            var old = Path.Combine(directory.FullName, "warnings.log");
+            var fresh = Path.Combine(directory.CreateSubdirectory("OneDrive").FullName, "warnings.log");
+            var launch = DateTime.UtcNow.AddMinutes(-1);
+            File.WriteAllText(old, fixture);
+            File.SetLastWriteTimeUtc(old, launch.AddHours(-1));
+            if (LogSource.Find([old], launch, null, DateTime.UtcNow) != null)
+                throw new Exception("Stale log accepted after game launch");
+            File.WriteAllText(fresh, fixture);
+            var active = LogSource.Find([old, fresh], launch, null, DateTime.UtcNow);
+            if (active?.FileName != fresh || active.Read()?.Players.Length != 2)
+                throw new Exception("Active log detection");
+            var later = DateTime.UtcNow.AddMinutes(1);
+            File.SetLastWriteTimeUtc(old, later);
+            if (LogSource.Find([fresh, old], launch, active, later)?.FileName != old ||
+                LogSource.Find([fresh], launch, active, later)?.FileName != fresh)
+                throw new Exception("Stale fallback or manual selection");
+            File.Delete(fresh);
+            if (LogSource.Find([fresh, old], launch, active, later)?.FileName != old)
+                throw new Exception("Missing remembered log");
+        }
+        finally { directory.Delete(true); }
+        if (Environment.GetCommandLineArgs().Contains("--installed"))
+        {
+            var log = LogSource.Find(LogSource.Candidates(null), LogSource.GameStart(), null, DateTime.UtcNow);
+            Console.WriteLine(log == null ? "No local game log" : "Local warnings.log detected");
+        }
         if (WinChance([1000], [1000]) != 50 || WinChance([1000, null], [1000, 1200]) != null ||
            Math.Abs(WinChance([1300, 1500], [1000, 1000])!.Value - 90.90909) > .001 ||
            Math.Abs(WinChance([1000], [1400])!.Value - 9.09091) > .001)
@@ -117,7 +146,7 @@ GAME -- Human Player: 1 C 101 1 germans
         var temp = Path.GetTempFileName();
         try
         {
-            var custom = new Preferences(false, Keys.Control | Keys.Shift | Keys.E, false);
+            var custom = new Preferences(false, Keys.Control | Keys.Shift | Keys.E, false, @"C:\Custom\warnings.log", @"D:\Backup\warnings.log");
             custom.Save(temp);
             if (Preferences.Load(temp) != custom || !custom.Valid || custom.Modifiers != 0x4006 ||
                 new Preferences(Shortcut: Keys.A).Valid || new Preferences(Shortcut: Keys.F12).Valid)
@@ -132,6 +161,7 @@ GAME -- Human Player: 1 C 101 1 germans
         }
         finally { File.Delete(temp); }
         using var dialog = new SettingsDialog(new Preferences(), _ => null);
+        dialog.UpdateDetection(DateTime.UtcNow, new LogSource(@"C:\Games\Company of Heroes 3\warnings.log", DateTime.UtcNow, 100, DateTime.UtcNow), null);
         dialog.Show();
         var switches = dialog.Controls.OfType<CheckBox>().ToArray();
         foreach (var box in switches)

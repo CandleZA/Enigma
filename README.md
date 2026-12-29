@@ -1,4 +1,4 @@
-# Enigma v1.0.0
+# Enigma v1.0.1
 
 [Download Enigma for Windows x64](https://github.com/CandleZA/Enigma/releases/latest/download/Enigma.zip)
 
@@ -13,6 +13,12 @@ All four faction badges and all three resource icons are built in. No separate i
 Requires Windows x64 and Company of Heroes 3 installed through Steam. Open **Releases** on GitHub and download **Enigma.zip** under **Assets**, not the source code archive. Extract the ZIP and run **Enigma.exe** before starting a match. No separate runtime installation is needed. Internet access is needed for player ratings. Use borderless windowed mode if the overlay is not visible.
 
 Right-click the gold binoculars in the notification area and choose **Settings**. Choose whether to show player country flags and open automatically during loading. Click the shortcut button and press a function key (except F12), or Ctrl/Alt with a letter or number. Click **Save**. The default is **F8**. Use **Defaults** then **Save** to reset. Preferences live in %LOCALAPPDATA%/Enigma/settings.json. Country flags and faction badges are independent.
+
+### Game detection
+
+Enigma checks the current Windows Documents folder, local Documents, common OneDrive locations and the last working log location. When COH3 starts, it checks the log against the game launch time when available. If the active file disappears or stops updating, automatic mode looks for a newer copy. Detection does not scan entire drives.
+
+If the overlay does not appear, open **Settings > Game detection** while COH3 is running. Check the path, or use **Browse** to select the current warnings.log and **Save**. Manual mode stays pinned to that file. Choose **Auto-detect** and **Save** to resume discovery.
 
 ![Enigma overlay settings](docs/settings.png)
 

@@ -106,7 +106,7 @@ sealed partial class Overlay
         var surface = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         var rand = new Random(327);
         var pixels = new int[w * h];
-        int second = 79 + (h - 222) / 2;
+        int second = settingsPanel ? 176 : 79 + (h - 222) / 2;
         int resource = settingsPanel || waiting ? h : h - 121;
         static int Channel(double n) => Math.Clamp((int)n, 0, 255);
         for (int y = 0; y < h; y++)

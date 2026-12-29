@@ -1,4 +1,4 @@
-# Enigma v1.0.0
+# Enigma v1.0.1
 
 Copyright (c) 2026 CandleZA. The [MIT licence](LICENSE) applies to original Enigma code and original documentation text, not third-party material.
 

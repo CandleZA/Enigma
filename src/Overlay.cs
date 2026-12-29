@@ -7,7 +7,7 @@ global using System.Net.Http;
 global using System.Drawing;
 global using System.Windows.Forms;
 using System.Runtime.InteropServices;
-using System.Text;
+
 
 sealed partial class Overlay : Form
 {
@@ -33,15 +33,6 @@ sealed partial class Overlay : Form
         }
     }
 
-    static readonly string Log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        @"My Games\Company of Heroes 3\warnings.log");
-    static string ReadLog()
-    {
-        using var file = new FileStream(Log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(file, Encoding.UTF8);
-        return reader.ReadToEnd();
-    }
-
     static Icon CreateTrayBadge() => new Icon(typeof(Overlay).Assembly.GetManifestResourceStream("Enigma.ico")!, SystemInformation.SmallIconSize);
     static readonly Lazy<Icon> TrayBadge = new(CreateTrayBadge);
     readonly NotifyIcon tray = new() { Icon = TrayBadge.Value, Text = "Enigma | COH3", Visible = false };
@@ -49,7 +40,10 @@ sealed partial class Overlay : Form
     Match? game;
     Dictionary<int, Profile>? current;
     bool hidden, busy, preview;
-    DateTime modified, next;
+    DateTime next;
+    LogSource? source;
+    bool checking;
+    int session;
     string status = "";
     Overlay(bool testing = false)
     {
@@ -69,7 +63,7 @@ sealed partial class Overlay : Form
         toggleItem.Click += (_, _) => Toggle();
         menu.Items.Add(toggleItem);
         menu.Items.Add("Settings...", null, (_, _) => OpenSettings());
-        menu.Items.Add("Preview last roster", null, (_, _) => { preview = true; hidden = false; RefreshView(); });
+        menu.Items.Add("Preview last roster", null, (_, _) => { preview = true; hidden = false; if (game != null && source?.Launch == null) _ = Maps.Refresh(); RefreshView(); });
         menu.Items.Add("Return to automatic", null, (_, _) => { preview = false; hidden = !preferences.AutoShow || game?.Phase != MatchPhase.Loading; RefreshView(); });
         menu.Items.Add("Exit", null, (_, _) => Application.Exit());
         tray.DoubleClick += (_, _) => Toggle();
@@ -110,36 +104,72 @@ sealed partial class Overlay : Form
         game = found;
     }
 
-    void Tick()
+    async void Tick()
     {
+        if (checking)
+            return;
+        checking = true;
+        var previous = source;
+        var config = preferences;
         try
         {
-            var stamp = File.GetLastWriteTimeUtc(Log);
-            if (stamp != modified)
+            var result = await Task.Run(() =>
             {
-                var found = File.Exists(Log) ? Match.Read(ReadLog()) : null;
-                modified = stamp;
-                if (found is { Phase: not MatchPhase.Finished } && found.Key != game?.Key)
+                var start = LogSource.GameStart();
+                var paths = config.LogOverride is { } manual ? new[] { manual } :
+                    LogSource.Candidates(previous?.FileName ?? config.LastLog);
+                var log = LogSource.Find(paths, start, previous, DateTime.UtcNow);
+                return (start, log, match: log != previous ? log?.Read() : null);
+            });
+            if (IsDisposed || config != preferences)
+                return;
+            settings?.UpdateDetection(result.start, result.log, config.LogOverride);
+            if (result.log != previous)
+            {
+                source = result.log;
+                if (previous?.FileName != source?.FileName || previous?.Launch != source?.Launch)
+                {
+                    session++;
+                    ApplyMatch(null);
+                    status = "";
+                }
+                if (source != null && config.LastLog != source.FileName)
+                {
+                    preferences = config with
+                    {
+                        LastLog = source.FileName
+                    };
+                    try
+                    {
+                        preferences.Save(Preferences.Location);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+                var found = result.match;
+                if (result.start != null && found is { Phase: not MatchPhase.Finished } && found.Key != game?.Key)
                     _ = Maps.Refresh();
                 ApplyMatch(found);
             }
-            if (game != null && !busy && DateTime.UtcNow >= next && (preview || game.Phase != MatchPhase.Finished))
+            if ((result.start != null || preview) && game != null && !busy && DateTime.UtcNow >= next && (preview || game.Phase != MatchPhase.Finished))
                 _ = UpdateRatings(game);
         }
+        catch (System.ComponentModel.Win32Exception) { status = "Game detection unavailable"; }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { status = "Log inaccessible"; }
-        tray.Text = status.Length == 0 ? "Enigma | COH3" : "Enigma | " + status;
+        finally { checking = false; }
+        tray.Text = source == null ? "Enigma | Waiting for log - see Settings" : status.Length == 0 ? "Enigma | COH3" : "Enigma | " + status;
         RefreshView();
     }
 
     async Task UpdateRatings(Match snapshot)
     {
+        var requestSession = session;
         busy = true;
         status = "Contacting Relic...";
         try
         {
             var result = await Ratings.Fetch(snapshot);
-            if (game?.Key != snapshot.Key)
+            if (session != requestSession || game?.Key != snapshot.Key)
                 return;
             current = result;
             status = "";
@@ -147,7 +177,7 @@ sealed partial class Overlay : Form
         }
         catch (Exception)
         {
-            if (game?.Key != snapshot.Key)
+            if (session != requestSession || game?.Key != snapshot.Key)
                 return;
             status = "Relic unavailable - retrying";
             next = DateTime.UtcNow.AddSeconds(15);
