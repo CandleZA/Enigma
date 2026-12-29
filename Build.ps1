@@ -12,7 +12,23 @@ try {
     & $dotnet publish Enigma.csproj -c Release -o release
     if ($LASTEXITCODE) { throw 'Publish failed' }
 
-    Compress-Archive -Path release/Enigma.exe -DestinationPath Enigma.zip -Force
+    # Include the notices from the exact runtime packs selected by restore.
+    $assets = Get-Content obj/project.assets.json -Raw | ConvertFrom-Json
+    $packs = $assets.project.frameworks.PSObject.Properties.Value.downloadDependencies
+    function Get-RuntimePackPath($name) {
+        $pack = $packs | Where-Object name -eq $name
+        $version = $pack.version.Split(',')[0].TrimStart('[')
+        Join-Path $assets.project.restore.packagesPath "$name/$version"
+    }
+    $core = Get-RuntimePackPath 'Microsoft.NETCore.App.Runtime.win-x64'
+    $desktop = Get-RuntimePackPath 'Microsoft.WindowsDesktop.App.Runtime.win-x64'
+    $notices = 'release/notices'
+    New-Item -ItemType Directory -Force $notices | Out-Null
+    Copy-Item NOTICE.md, THIRD_PARTY.md, assets/OFL.txt $notices
+    Copy-Item "$core/LICENSE.TXT" "$notices/DotNet-LICENSE.txt"
+    Copy-Item "$core/THIRD-PARTY-NOTICES.TXT" "$notices/DotNet-ThirdParty.txt"
+    Copy-Item "$desktop/LICENSE" "$notices/WindowsDesktop-LICENSE.txt"
+    Compress-Archive -Path release/Enigma.exe, $notices -DestinationPath Enigma.zip -Force
 } finally {
     Pop-Location
 }

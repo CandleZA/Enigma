@@ -1,4 +1,4 @@
-# Enigma
+# Enigma v1
 
 [Download Enigma for Windows x64](https://github.com/CandleZA/Enigma/releases/latest/download/Enigma.zip)
 
@@ -26,6 +26,10 @@ If you preview the overlay before a match is detected, Enigma shows a compact wa
 - Elo is for the selected faction and match size. Best / mode is the highest current rating for that faction across 1v1–4v4, not a historical peak. The win estimate uses team averages and a 400-point Elo scale. AI and incomplete teams have no estimate.
 - Enigma locates the Steam library and reads multiplayer scenario metadata directly from the installed ScenariosMP.sga. It checks for changes only when a new match is detected. New compatible maps need no app release. Map titles fall back to formatted scenario IDs. Map-wide resource estimates use nominal point yields, not live territory ownership. Changes to archive formats, point types or game balance may require code changes. Workshop maps outside the archive are not indexed.
 - The app does not modify game files. It is unofficial and not endorsed by Relic.
+
+## Privacy and disclaimer
+
+Enigma is an unofficial community tool. It sends human profile IDs to Relic for statistics. Win chances and resource yields are estimates. No anti-cheat compatibility or account safety guarantee is made. See [privacy and disclaimer](NOTICE.md) and [third-party credits](THIRD_PARTY.md).
 
 ## Development
 
