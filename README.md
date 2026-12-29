@@ -27,9 +27,17 @@ If you preview the overlay before a match is detected, Enigma shows a compact wa
 - Enigma locates the Steam library and reads multiplayer scenario metadata directly from the installed ScenariosMP.sga. It checks for changes only when a new match is detected. New compatible maps need no app release. Map titles fall back to formatted scenario IDs. Map-wide resource estimates use nominal point yields, not live territory ownership. Changes to archive formats, point types or game balance may require code changes. Workshop maps outside the archive are not indexed.
 - The app does not modify game files. It is unofficial and not endorsed by Relic.
 
+## Licence and artwork
+
+Copyright (c) 2026 CandleZA. Original Enigma code and documentation text are available under the [MIT licence](LICENSE). You can use, modify and distribute them, including commercially, subject to the licence terms.
+
+**We do not own the game icons.** The MIT licence does not cover faction or resource images, including those in screenshots. Their respective rights holders retain ownership. Redistribution permission has not been verified. See [artwork and contact information](NOTICE.md) and [third-party notices](THIRD_PARTY.md).
+
+[Report a security issue privately](SECURITY.md) | [Changelog](CHANGELOG.md)
+
 ## Privacy and disclaimer
 
-Enigma is an unofficial community tool. It sends human profile IDs to Relic for statistics. Win chances and resource yields are estimates. No anti-cheat compatibility or account safety guarantee is made. See [privacy and disclaimer](NOTICE.md) and [third-party credits](THIRD_PARTY.md).
+Enigma is an unofficial community tool. It sends human profile IDs to Relic for statistics. Win chances and resource yields are estimates. No anti-cheat compatibility or account safety guarantee is made. See [privacy](PRIVACY.md), [disclaimer](DISCLAIMER.md) and [third-party credits](THIRD_PARTY.md).
 
 ## Development
 

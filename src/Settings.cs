@@ -170,7 +170,22 @@ sealed partial class Overlay
             shortcut.ForeColor = Gold;
             shortcut.FlatAppearance.BorderColor = Gold;
             message.BackColor = Color.Transparent;
-            message.SetBounds(23, 264, 414, 65);
+            message.SetBounds(23, 256, 414, 52);
+            var notices = new LinkLabel
+            {
+                Text = "Unofficial overlay  |  Licence and artwork notices",
+                Bounds = new Rectangle(23, 308, 414, 23),
+                BackColor = Color.Transparent,
+                LinkColor = Gold,
+                ActiveLinkColor = Primary
+            };
+            notices.LinkClicked += (_, _) => MessageBox.Show(this,
+                "Original Enigma code: MIT licence, copyright (c) 2026 CandleZA.\n\n" +
+                "Game icons belong to their respective rights holders and are not MIT licensed. " +
+                "Enigma is unofficial and provided without warranty.\n\n" +
+                "See the notices folder in the download for full terms and privacy information.",
+                "Enigma notices", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Controls.Add(notices);
             Controls.Add(message);
             void SetValues(Preferences value)
             {

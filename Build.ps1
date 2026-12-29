@@ -24,7 +24,7 @@ try {
     $desktop = Get-RuntimePackPath 'Microsoft.WindowsDesktop.App.Runtime.win-x64'
     $notices = 'release/notices'
     New-Item -ItemType Directory -Force $notices | Out-Null
-    Copy-Item NOTICE.md, THIRD_PARTY.md, assets/OFL.txt $notices
+    Copy-Item LICENSE, NOTICE.md, PRIVACY.md, DISCLAIMER.md, SECURITY.md, CHANGELOG.md, THIRD_PARTY.md, assets/OFL.txt $notices
     Copy-Item "$core/LICENSE.TXT" "$notices/DotNet-LICENSE.txt"
     Copy-Item "$core/THIRD-PARTY-NOTICES.TXT" "$notices/DotNet-ThirdParty.txt"
     Copy-Item "$desktop/LICENSE" "$notices/WindowsDesktop-LICENSE.txt"
@@ -32,4 +32,3 @@ try {
 } finally {
     Pop-Location
 }
-
