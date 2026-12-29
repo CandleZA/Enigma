@@ -3,6 +3,10 @@ sealed partial class Overlay
     [STAThread]
     static void Main()
     {
+        foreach (var key in new[] { "american", "british", "dak", "german", "fuel", "munition", "manpower" })
+            if (!icons.ContainsKey(key))
+                throw new Exception($"Missing embedded icon: {key}");
+
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         var fixture = @"GAME -- Scenario: data:scenarios\multiplayer\test_2p

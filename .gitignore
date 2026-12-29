@@ -4,6 +4,7 @@
 /artifacts/
 *.zip
 !assets/flags.zip
+!assets/icons.zip
 *.log
 *.rec
 *.user

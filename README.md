@@ -6,7 +6,7 @@ Enigma is a Windows overlay for Company of Heroes 3. Compare each player's match
 
 ![Enigma showing a sample 4v4 match on Mignano Gap](docs/overlay.png)
 
-The screenshot uses an optional personal icon pack. The download includes letter badges for factions and resources instead.
+All four faction badges and all three resource icons are built in. No separate icon pack is needed.
 
 ## Install and configure
 

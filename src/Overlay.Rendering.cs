@@ -29,48 +29,20 @@ sealed partial class Overlay
     static readonly Dictionary<string, Bitmap> icons = LoadIcons();
     static Dictionary<string, Bitmap> LoadIcons()
     {
+        using var zip = new System.IO.Compression.ZipArchive(typeof(Overlay).Assembly.GetManifestResourceStream("icons.zip")!);
         var result = new Dictionary<string, Bitmap>();
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Enigma", "Artwork", "icons.zip");
-        if (!File.Exists(path))
-            return result;
-        try
+        foreach (var entry in zip.Entries)
         {
-            using var zip = System.IO.Compression.ZipFile.OpenRead(path);
-            foreach (var entry in zip.Entries.Where(e => e.Length is > 0 and < 1000000).Take(10))
-            {
-                using var stream = entry.Open();
-                using var image = new Bitmap(stream);
-                result.TryAdd(Path.GetFileNameWithoutExtension(entry.Name), new Bitmap(image));
-            }
+            using var stream = entry.Open();
+            using var image = new Bitmap(stream);
+            result.Add(Path.GetFileNameWithoutExtension(entry.Name), new Bitmap(image));
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException) { }
         return result;
     }
 
-    static void DrawBadge(Graphics g, string key, int x, int y, int size)
-    {
-        if (icons.TryGetValue(key, out var icon))
-        {
-            g.DrawImage(icon, x, y, size, size);
-            return;
-        }
-        var (label, color) = key switch
-        {
-            "american" => ("US", Gold),
-            "british" => ("UK", Allies),
-            "german" => ("W", Primary),
-            "dak" => ("D", Axis),
-            "fuel" => ("F", HighIncome),
-            "munition" => ("M", Axis),
-            _ => ("MP", Gold)
-        };
-        using var outline = new Pen(color, 1.5f);
-        g.DrawEllipse(outline, x + 1, y + 1, size - 2, size - 2);
-        using var font = new Font("Segoe UI", size == 22 ? 10 : 15, FontStyle.Bold, GraphicsUnit.Pixel);
-        TextRenderer.DrawText(g, label, font, new Rectangle(x, y, size, size), color,
-            TextFormatFlags.NoPadding | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-    }
+    static void DrawBadge(Graphics g, string key, int x, int y, int size) =>
+        g.DrawImage(icons[key], x, y, size, size);
+
     static void DrawFaction(Graphics g, string army, int x, int y)
     {
         string icon = army switch
