@@ -124,7 +124,12 @@ sealed partial class Overlay
             TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
         if (game == null)
         {
-            T("Waiting for a match", 12, 45, 290);
+            Stencil(g, "ENIGMA", new RectangleF(26, 6, 180, 28), 20, Gold);
+            using var rule = new Pen(Color.FromArgb(85, Color.Wheat));
+            g.DrawLine(rule, 26, 38, Width - 27, 38);
+            Stencil(g, "WAITING FOR A MATCH", new RectangleF(0, 41, Width, 29), 17, Allies, true);
+            TextRenderer.DrawText(g, "Map and player details will appear when a match is detected.", small,
+                new Rectangle(0, 68, Width, 20), Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             return;
         }
         int n = game.Size;

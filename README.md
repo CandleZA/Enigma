@@ -14,6 +14,12 @@ Requires Windows x64 and Company of Heroes 3 installed through Steam. Open **Rel
 
 Right-click the gold binoculars in the notification area and choose **Settings**. Choose whether to show player country flags and open automatically during loading. Click the shortcut button and press a function key (except F12), or Ctrl/Alt with a letter or number. Click **Save**. The default is **F8**. Use **Defaults** then **Save** to reset. Preferences live in %LOCALAPPDATA%/Enigma/settings.json. Country flags and faction badges are independent.
 
+![Enigma overlay settings](docs/settings.png)
+
+If you preview the overlay before a match is detected, Enigma shows a compact waiting panel.
+
+![Waiting for a match](docs/waiting.png)
+
 ## Data
 
 - The game log under Documents/My Games/Company of Heroes 3 identifies the roster and scenario. Human profile IDs are sent to the Relic leaderboard API for ratings and country codes.

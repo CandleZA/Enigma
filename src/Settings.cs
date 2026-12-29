@@ -79,7 +79,30 @@ sealed partial class Overlay
     {
         readonly Button shortcut = new();
         readonly Label message = new();
-        readonly CheckBox flagsBox = new(), loadingBox = new();
+        readonly SettingSwitch flagsBox = new(), loadingBox = new();
+        sealed class SettingSwitch : CheckBox
+        {
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                // A flat checkbox can reuse a buffer without clearing it on focus or hover.
+                // Restore this row from the same scaled plate as the dialog before drawing.
+                g.Clear(Gunmetal);
+                if (Parent is { BackgroundImage: { } plate } dialog)
+                    g.DrawImage(plate, new Rectangle(-Left, -Top, dialog.ClientSize.Width, dialog.ClientSize.Height));
+                int unit = Height / 4;
+                var track = new Rectangle(Width - 5 * unit - 2, unit, 5 * unit, 2 * unit);
+                using var fill = new SolidBrush(Checked ? Allies : Muted);
+                g.FillRectangle(Brushes.Black, track);
+                g.DrawRectangle(Checked ? Pens.LightSkyBlue : Pens.Gray, track);
+                g.FillRectangle(fill, track.X + (Checked ? 3 * unit : 0) + 2, track.Y + 2, 2 * unit - 3, track.Height - 3);
+                TextRenderer.DrawText(g, Text, Font, new Rectangle(0, 0, track.Left - unit, Height), Primary,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                if (Focused && ShowFocusCues)
+                    ControlPaint.DrawFocusRectangle(g, ClientRectangle, Primary, Gunmetal);
+            }
+        }
+
         Keys selected;
         bool recording;
 
@@ -92,23 +115,45 @@ sealed partial class Overlay
             MaximizeBox = MinimizeBox = false;
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(438, 358);
+            ClientSize = new Size(460, 416);
+            DoubleBuffered = true;
+            var finish = MakePlate(460, 416, settingsPanel: true);
+            using (var g = Graphics.FromImage(finish))
+            {
+                Stencil(g, "ENIGMA", new RectangleF(23, 10, 155, 43), 28, Gold);
+                Stencil(g, "OVERLAY SETTINGS", new RectangleF(274, 14, 172, 36), 16, Primary);
+                Stencil(g, "DISPLAY", new RectangleF(23, 57, 200, 22), 15, Gunmetal);
+                Stencil(g, "HOTKEY", new RectangleF(23, 176, 200, 22), 15, Gunmetal);
+                using var rule = new Pen(Color.FromArgb(85, Color.Wheat));
+                foreach (int y in new[] { 127, 333 })
+                    g.DrawLine(rule, 26, y, 433, y);
+            }
+            BackgroundImage = finish;
+            BackgroundImageLayout = ImageLayout.Stretch;
+            Disposed += (_, _) => finish.Dispose();
             BackColor = Gunmetal;
             ForeColor = Primary;
             Font = new Font("Segoe UI", 10);
-            Controls.Add(new Panel { Dock = DockStyle.Top, Height = 3, BackColor = Gold });
+            flagsBox.Text = "Show player country flags";
+            flagsBox.SetBounds(26, 83, 408, 40);
+            loadingBox.Text = "Show overlay during match loading";
+            loadingBox.SetBounds(26, 132, 408, 40);
+            foreach (var box in new[] { flagsBox, loadingBox })
+            {
+                box.BackColor = Gunmetal;
+                box.Cursor = Cursors.Hand;
+                box.CheckAlign = ContentAlignment.MiddleRight;
+                box.FlatStyle = FlatStyle.Flat;
+                box.UseVisualStyleBackColor = false;
+                Controls.Add(box);
+            }
             Controls.Add(new Label
             {
-                Text = "Overlay settings",
-                Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                Bounds = new Rectangle(22, 18, 380, 38)
+                Text = "Show / hide overlay",
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Bounds = new Rectangle(23, 214, 191, 36)
             });
-            flagsBox.Text = "Show player country flags";
-            flagsBox.SetBounds(26, 68, 380, 28);
-            loadingBox.Text = "Show automatically while a match loads";
-            loadingBox.SetBounds(26, 102, 395, 28);
-            Controls.AddRange([flagsBox, loadingBox]);
-            Controls.Add(new Label { Text = "Show / hide shortcut", Bounds = new Rectangle(23, 155, 180, 28) });
             void Style(Button button, string text, int x, int y, int width, bool primary = false)
             {
                 button.Text = text;
@@ -116,11 +161,16 @@ sealed partial class Overlay
                 button.FlatStyle = FlatStyle.Flat;
                 button.BackColor = primary ? Gold : Panel;
                 button.ForeColor = primary ? Gunmetal : Primary;
-                button.FlatAppearance.BorderSize = 0;
+                button.FlatAppearance.BorderSize = 1;
+                button.FlatAppearance.BorderColor = primary ? Gold : Color.FromArgb(126, 115, 95);
+                button.Cursor = Cursors.Hand;
                 Controls.Add(button);
             }
-            Style(shortcut, "", 211, 148, 201);
-            message.SetBounds(23, 197, 390, 73);
+            Style(shortcut, "", 233, 214, 201);
+            shortcut.ForeColor = Gold;
+            shortcut.FlatAppearance.BorderColor = Gold;
+            message.BackColor = Color.Transparent;
+            message.SetBounds(23, 264, 414, 65);
             Controls.Add(message);
             void SetValues(Preferences value)
             {
@@ -140,9 +190,9 @@ sealed partial class Overlay
             var reset = new Button();
             var cancel = new Button();
             var apply = new Button();
-            Style(reset, "Defaults", 26, 296, 96);
-            Style(cancel, "Cancel", 210, 296, 96);
-            Style(apply, "Save", 316, 296, 96, true);
+            Style(reset, "Defaults", 26, 353, 100);
+            Style(cancel, "Cancel", 222, 353, 100);
+            Style(apply, "Save", 334, 353, 100, true);
             reset.Click += (_, _) => SetValues(new());
             cancel.DialogResult = DialogResult.Cancel;
             CancelButton = cancel;
@@ -164,7 +214,7 @@ sealed partial class Overlay
             recording = false;
             shortcut.Text = new Preferences(Shortcut: selected).Label;
             message.ForeColor = Muted;
-            message.Text = "Click the shortcut to change it. Avoid keys already used by the game.";
+            message.Text = "Click the key above to change it.\nAvoid shortcuts already used by the game.";
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)

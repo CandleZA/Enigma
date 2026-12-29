@@ -96,23 +96,23 @@ sealed partial class Overlay
         if (plate?.Size != ClientSize)
         {
             plate?.Dispose();
-            plate = MakePlate(Width, Height);
+            plate = MakePlate(Width, Height, waiting: game == null);
         }
         g.DrawImageUnscaled(plate, 0, 0);
     }
 
-    static Bitmap MakePlate(int w, int h)
+    static Bitmap MakePlate(int w, int h, bool settingsPanel = false, bool waiting = false)
     {
         var surface = new Bitmap(w, h, PixelFormat.Format32bppArgb);
         var rand = new Random(327);
         var pixels = new int[w * h];
         int second = 79 + (h - 222) / 2;
-        int resource = h - 121;
+        int resource = settingsPanel || waiting ? h : h - 121;
         static int Channel(double n) => Math.Clamp((int)n, 0, 255);
         for (int y = 0; y < h; y++)
         {
             bool blue = y >= 57 && y < 79;
-            bool paint = blue || y >= second && y < second + 22;
+            bool paint = !waiting && (blue || y >= second && y < second + 22);
             int chip = 0;
             for (int x = 0; x < w; x++)
             {

@@ -214,7 +214,7 @@ sealed partial class Overlay : Form
             return;
         }
         var width = 645;
-        var height = 222 + (game?.Players.Length ?? 0) * 31;
+        var height = game == null ? 104 : 222 + game.Players.Length * 31;
 
         target = new Rectangle(area.Left + (area.Width - width) / 2, area.Top + 18, width, height);
         Animate(true);

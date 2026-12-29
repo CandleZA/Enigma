@@ -44,6 +44,19 @@ GAME -- Human Player: 1 C 101 1 germans
         var stats = m.Players.ToDictionary(p => p.Id, p => new Profile("za", [new Stat(1, 1, p.Team == 0 ? 1444 : 1367, 10, 5), null, null, null]));
         using var test = new Overlay(testing: true) { game = m, current = stats, preview = true };
         test.timer.Stop();
+        test.game = null;
+        test.hidden = false;
+        test.RefreshView();
+        test.AdvanceRoll(test.lastFrame + 500);
+        if (test.ClientSize != new Size(645, 104))
+            throw new Exception("Waiting layout");
+        using (var waiting = new Bitmap(test.Width, test.Height))
+        {
+            test.DrawToBitmap(waiting, test.ClientRectangle);
+            if (Environment.GetCommandLineArgs().Contains("--preview"))
+                waiting.Save("Waiting.png");
+        }
+        test.Dismiss();
         test.ApplyMatch(Match.Read(fixture));
         if (test.hidden)
             throw new Exception("Loading hidden");
@@ -120,6 +133,21 @@ GAME -- Human Player: 1 C 101 1 germans
         finally { File.Delete(temp); }
         using var dialog = new SettingsDialog(new Preferences(), _ => null);
         dialog.Show();
+        var switches = dialog.Controls.OfType<CheckBox>().ToArray();
+        foreach (var box in switches)
+        {
+            box.Focus();
+            box.Checked = !box.Checked;
+            box.Refresh();
+            using var row = new Bitmap(box.Width, box.Height);
+            using (var graphics = Graphics.FromImage(row))
+                graphics.Clear(Color.Magenta);
+            box.DrawToBitmap(row, box.ClientRectangle);
+            if (row.GetPixel(5, 5).GetBrightness() is < 0.05f or > 0.35f)
+                throw new Exception("Switch background not restored");
+            box.Checked = !box.Checked;
+        }
+        dialog.Controls.OfType<Button>().First().Focus();
         dialog.Refresh();
         using var shot = new Bitmap(dialog.Width, dialog.Height);
         dialog.DrawToBitmap(shot, new Rectangle(Point.Empty, dialog.Size));
