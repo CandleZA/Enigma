@@ -1,4 +1,4 @@
-# Enigma v1
+# Enigma v1.0.0
 
 [Download Enigma for Windows x64](https://github.com/CandleZA/Enigma/releases/latest/download/Enigma.zip)
 
